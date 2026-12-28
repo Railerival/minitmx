@@ -1,15 +1,41 @@
 [project]
-name = "tmx-parser"
-version = "0.1.0"
-description = "Add your description here"
-readme = "README.md"
-requires-python = ">=3.15"
+name = "minitmx"
+dynamic = ["version"]
 dependencies = [
-    "pygame-ce>=2.5.8",
+    "pygame-ce>=2.5.8"
+]
+requires-python = ">=3.15"
+description = "Mini tmx file parser"
+authors = [{name = "Railerival", email = "lineupsvalorant8@gmail.com"}, ]
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE.md",]
+keywords = ["tmx","csv"] 
+classifiers = [
+"Development Status :: 3 - Alpha",
+"Intended Audience :: Developers",
+"Programming Language :: Python :: 3.15"
 ]
 
 [dependency-groups]
 dev = [
+    "pytest-mock>=3.15.1",
+    "twine>=7.0.0",
     "ruff>=0.17.8",
     "ty>=1.5.0",
 ]
+
+[project.optional-dependencies]
+tester = ["pytest>=9.1.1"]
+
+[project.urls]
+Repository = "https://github.com/Railerival/minitmx"
+Issues = "https://github.com/Railerival/minitmx/issues"
+Changelog = "https://github.com/Railerival/minitmx/blob/main/CHANGELOG.md"
+
+[tool.setuptools.dynamic]
+version.attr = "minitmx.__version__"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
