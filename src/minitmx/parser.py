@@ -3,13 +3,13 @@ import sys
 import pygame
 import logging
 from pathlib import Path
-from .models import Image, Layer, Objectgroup, Tileset, Map_, Subsurface_unit
+from minitmx.models import _Image, _Layer, _Objectgroup, _Tileset, _Map, _Subsurface_unit
 
 TMX_PATH: Path
 TSX_PATH: Path
 IMAGE_PATH: Path
 
-logger = logging.getLogger(__name__)
+_logger = logging.getLogger(__name__)
 logging.basicConfig(
     level=logging.DEBUG,
     filename="minitmx.log",
@@ -19,7 +19,7 @@ logging.basicConfig(
 )
 
 
-def get_image_data(tsx_file: Path) -> Image:
+def _get_image_data(tsx_file: Path) -> _Image:
     """fetches image file data"""
 
     # TODO : the typehint of tree and tsx_root might be wrong
@@ -36,31 +36,31 @@ def get_image_data(tsx_file: Path) -> Image:
             width = int(child.attrib["width"])
             height = int(child.attrib["height"])
         if (image_tag_counter > 0) and (child.tag == "image"):
-            logger.debug("image tag `<image>` exists")
+            _logger.debug("image tag `<image>` exists")
         else:
-            logger.error("image tag `<image>` might not exist")
+            _logger.error("image tag `<image>` might not exist")
 
     tile_width = int(tsx_root.attrib["tilewidth"])
     tile_height = int(tsx_root.attrib["tileheight"])
     tilecount = int(tsx_root.attrib["tilecount"])
     columns = int(tsx_root.attrib["columns"])
 
-    image = Image(file, tile_width, tile_height, tilecount, columns, width, height)
+    image = _Image(file, tile_width, tile_height, tilecount, columns, width, height)
     return image
 
 
-def get_tmx_data(tmx_root: ET.Element[str]) -> Map_:
+def _get_tmx_data(tmx_root: ET.Element[str]) -> _Map:
     """fetches tmx data"""
 
-    layers: list[Layer] = []
-    tilesets: list[Tileset] = []
-    objectgroups: list[Objectgroup] = []
+    layers: list[_Layer] = []
+    tilesets: list[_Tileset] = []
+    objectgroups: list[_Objectgroup] = []
     layer_counter: int = 0
     object_group_counter: int = 0
     tileset_counter: int = 0
 
     if tmx_root.tag == "map":
-        logger.debug(f"`<map>` tag exists in tmx")
+        _logger.debug(f"`<map>` tag exists in tmx")
         orientation = tmx_root.attrib["orientation"]
         renderorder = tmx_root.attrib["renderorder"]
         width = int(tmx_root.attrib["width"])
@@ -71,7 +71,7 @@ def get_tmx_data(tmx_root: ET.Element[str]) -> Map_:
         nextlayerid = int(tmx_root.attrib["nextlayerid"])
         nextobjectid = int(tmx_root.attrib["nextobjectid"])
     else:
-        logger.error(f"`<map>` tag does not exist in given tmx file")
+        _logger.error(f"`<map>` tag does not exist in given tmx file")
 
     for element in tmx_root:
         # BUG : Fails when layer does not exist and doesnt log it, gives `UnboundLocalError``
@@ -83,38 +83,38 @@ def get_tmx_data(tmx_root: ET.Element[str]) -> Map_:
             width = int(element.attrib["width"])
             height = int(element.attrib["height"])
             id_ = int(element.attrib["id"])
-            layer = Layer(id_, width, height)
+            layer = _Layer(id_, width, height)
             layers.append(layer)
 
         if element.tag == "objectgroup":
             object_group_counter += 1
             id_ = int(element.attrib["id"])
-            objectgroup = Objectgroup(id_)
+            objectgroup = _Objectgroup(id_)
             objectgroups.append(objectgroup)
 
         if element.tag == "tileset":
             object_group_counter += 1
             firstgid = int(element.attrib["firstgid"])
             source = element.attrib["source"]
-            tileset = Tileset(firstgid, source)
+            tileset = _Tileset(firstgid, source)
             tilesets.append(tileset)
 
         if (layer_counter > 0) and (element.tag == "layer"):
-            logger.debug(f"{layer_counter} layer(s) or more exists")
+            _logger.debug(f"{layer_counter} layer(s) or more exists")
         else:
-            logger.error("No layers might exist")
+            _logger.error("No layers might exist")
 
         if (object_group_counter > 0) and element.tag == "objectgroup":
-            logger.debug(f"{object_group_counter} objectgroup(s) or more exists")
+            _logger.debug(f"{object_group_counter} objectgroup(s) or more exists")
         else:
-            logger.debug(f"No objectgroup might exist")
+            _logger.debug(f"No objectgroup might exist")
 
         if (tileset_counter > 0) and element.tag == "tileset":
-            logger.debug(f"{tileset_counter} tileset(s) or more exists")
+            _logger.debug(f"{tileset_counter} tileset(s) or more exists")
         else:
-            logger.error(f"No tileset might exist")
+            _logger.error(f"No tileset might exist")
 
-    map_ = Map_(
+    map_ = _Map(
         orientation,
         renderorder,
         width,
@@ -141,21 +141,21 @@ def _parse(TMX_PATH: Path) -> None:  # list[list[list[tuple[pygame.Surface, int,
     tree: ET.ElementTree[ET.Element[str]] = ET.parse(TMX_PATH)
     tmx_root: ET.Element[str] = tree.getroot()
 
-    map_ = get_tmx_data(tmx_root)
+    map_ = _get_tmx_data(tmx_root)
 
     for tileset in map_.tilesets:
         TSX_PATH = (
             TMX_parent / tileset.source
         )
         # TODO : Throw A custom error if the tsx file is not in the same directory,FileNotFoundError
-        image_data = get_image_data(TSX_PATH)
+        image_data = _get_image_data(TSX_PATH)
         image: pygame.Surface = pygame.image.load(f"{ASSETS_PATH / image_data.file}")
 
         # TODO : Ngl i didnt check the part below, might have some edge cases and issues
         max_column_count_0 = image_data.columns
         max_row_count_0 = int(image_data.tilecount / image_data.columns)
 
-        lookup_table: list[list[str] | list[Subsurface_unit]] = [
+        lookup_table: list[list[str] | list[_Subsurface_unit]] = [
             ["" for cell in range(0, max_column_count_0)] for row in range(0, max_row_count_0)
         ]
         first_gid_0: int = tileset.firstgid
@@ -172,17 +172,17 @@ def _parse(TMX_PATH: Path) -> None:  # list[list[list[tuple[pygame.Surface, int,
                 image_subsurface = image.subsurface(x, y, subsurface_width, subsurface_height)
                 gid_1 = (gid_0 + 1)
                 coordinates = (x, y)
-                image_subsurface_unit = Subsurface_unit(image_subsurface, gid_1, coordinates)
+                image_subsurface_unit = _Subsurface_unit(image_subsurface, gid_1, coordinates)
                 lookup_table[row_count_0][column_count_0] = image_subsurface_unit
-                logger.debug(lookup_table[row_count_0][column_count_0])
+                _logger.debug(lookup_table[row_count_0][column_count_0])
             except ValueError:
-                logger.critical(f"{row_count_0=}, {column_count_0=}")
+                _logger.critical(f"{row_count_0=}, {column_count_0=}")
         lookup_tables = lookup_tables + lookup_table
 
 
-    # for row in lookup_tables:
-    #     print(row)
-    #     print("")
+    for row in lookup_tables:
+        print(row)
+        print("")
 
 
 if __name__ == "__main__":

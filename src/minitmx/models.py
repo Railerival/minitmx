@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 
 @dataclass
-class Image:
+class _Image:
     file: str
     tile_width: int
     tile_height: int
@@ -14,25 +14,25 @@ class Image:
 
 
 @dataclass
-class Layer:
+class _Layer:
     id_: int
     width: int
     height: int
 
 
 @dataclass
-class Objectgroup:
+class _Objectgroup:
     id_: int
 
 
 @dataclass
-class Tileset:
+class _Tileset:
     firstgid: int
     source: str
 
 
 @dataclass
-class Map_:
+class _Map:
     orientation: str
     renderorder: str
     width: int
@@ -42,13 +42,13 @@ class Map_:
     infinite: int
     nextlayerid: int
     nextobjectid: int
-    layers: list[Layer]
-    tilesets: list[Tileset]
-    objectgroups: list[Objectgroup] | None
+    layers: list[_Layer]
+    tilesets: list[_Tileset]
+    objectgroups: list[_Objectgroup] | None
 
 
 @dataclass
-class Subsurface_unit:
+class _Subsurface_unit:
     subsurface: pygame.Surface
     gid_1: int
     coordinate: tuple[int, int]
