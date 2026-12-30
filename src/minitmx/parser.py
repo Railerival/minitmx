@@ -3,7 +3,7 @@ import sys
 import pygame
 import logging
 from pathlib import Path
-from minitmx.models import _Image, _Layer, _Objectgroup, _Tileset, _Map, _Subsurface_unit
+from minitmx.models import _Image, _Layer, _ObjectGroup, _Tileset, _Map, _SubSurfaceUnit
 
 TMX_PATH: Path
 TSX_PATH: Path
@@ -54,7 +54,7 @@ def _get_tmx_data(tmx_root: ET.Element[str]) -> _Map:
 
     layers: list[_Layer] = []
     tilesets: list[_Tileset] = []
-    objectgroups: list[_Objectgroup] = []
+    objectgroups: list[_ObjectGroup] = []
     layer_counter: int = 0
     object_group_counter: int = 0
     tileset_counter: int = 0
@@ -89,7 +89,7 @@ def _get_tmx_data(tmx_root: ET.Element[str]) -> _Map:
         if element.tag == "objectgroup":
             object_group_counter += 1
             id_ = int(element.attrib["id"])
-            objectgroup = _Objectgroup(id_)
+            objectgroup = _ObjectGroup(id_)
             objectgroups.append(objectgroup)
 
         if element.tag == "tileset":
@@ -155,7 +155,7 @@ def _parse(TMX_PATH: Path) -> None:  # list[list[list[tuple[pygame.Surface, int,
         max_column_count_0 = image_data.columns
         max_row_count_0 = int(image_data.tilecount / image_data.columns)
 
-        lookup_table: list[list[str] | list[_Subsurface_unit]] = [
+        lookup_table: list[list[str] | list[_SubSurfaceUnit]] = [
             ["" for cell in range(0, max_column_count_0)] for row in range(0, max_row_count_0)
         ]
         first_gid_0: int = tileset.firstgid
@@ -172,7 +172,7 @@ def _parse(TMX_PATH: Path) -> None:  # list[list[list[tuple[pygame.Surface, int,
                 image_subsurface = image.subsurface(x, y, subsurface_width, subsurface_height)
                 gid_1 = (gid_0 + 1)
                 coordinates = (x, y)
-                image_subsurface_unit = _Subsurface_unit(image_subsurface, gid_1, coordinates)
+                image_subsurface_unit = _SubSurfaceUnit(image_subsurface, gid_1, coordinates)
                 lookup_table[row_count_0][column_count_0] = image_subsurface_unit
                 _logger.debug(lookup_table[row_count_0][column_count_0])
             except ValueError:

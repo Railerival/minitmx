@@ -21,7 +21,7 @@ class _Layer:
 
 
 @dataclass
-class _Objectgroup:
+class _ObjectGroup:
     id_: int
 
 
@@ -44,11 +44,11 @@ class _Map:
     nextobjectid: int
     layers: list[_Layer]
     tilesets: list[_Tileset]
-    objectgroups: list[_Objectgroup] | None
+    objectgroups: list[_ObjectGroup] | None
 
 
 @dataclass
-class _Subsurface_unit:
+class _SubSurfaceUnit:
     subsurface: pygame.Surface
     gid_1: int
     coordinate: tuple[int, int]
