@@ -1,10 +1,10 @@
 # import pygame
-# import main
+# import parser
 
 # pygame.init()
 # window = pygame.display.set_mode((1000, 1000))
 # clock = pygame.time.Clock()
-# pygameSurface = main.main()
+# pygameSurface = parser.main()
 # pygameSurface.get_rect()
 
 # run = True
@@ -15,9 +15,10 @@
 #             run = False
 
 #     window.fill((127, 127, 127))
-#     window.blit(pygameSurface, (0, 0))
+#     tile = pygame.transform.scale(pygameSurface, (800, 800))
+#     window.blit(tile, (0, 0))
+
 #     pygame.draw.rect(window, (255, 0, 0), (240, 240, 16, 16), 2)
-#     pygame.draw.rect(window, (255, 0, 0), (0, 0, 256, 256), 2)
 #     pygame.display.flip()
 
 # pygame.quit()

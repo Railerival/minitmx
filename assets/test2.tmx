@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="45" height="45" tilewidth="16" tileheight="16" infinite="0" nextlayerid="7" nextobjectid="8">
- <tileset firstgid="1" source="VIllage.tsx"/>
- <tileset firstgid="257" source="Tree and bushes.tsx"/>
+ <tileset firstgid="1" source="village.tsx"/>
+ <tileset firstgid="257" source="tree_and_bushes.tsx"/>
  <layer id="4" name="Ground layer" width="45" height="45">
   <data encoding="csv">
 173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,173,
