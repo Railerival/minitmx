@@ -4,6 +4,15 @@ import pygame
 import logging
 from pathlib import Path
 from minitmx.models import _Image, _Layer, _ObjectGroup, _Tileset, _Map, _SubSurfaceUnit
+from minitmx.errors import (
+    MinitmxBaseError,
+    TagNotFoundError,
+    ImageTagNotFoundError,
+    TilesetTagNotFoundError,
+    FileNotFoundError,
+    ImageFileNotFoundError,
+    TsxFileNotFoundError,
+)
 
 TMX_PATH: Path
 TSX_PATH: Path
@@ -46,13 +55,13 @@ def _get_image_data(tsx_file: Path) -> _Image:
     except UnboundLocalError as U:
         if str(U) == "cannot access local variable 'file' where it is not associated with a value":
             _logger.critical(f"image tag `<image>` does not exist")
-            raise Exception(
-                "Bro there is no image tag in tsx file"
-            ) from None  # TODO : add custom exception here
+            raise ImageTagNotFoundError(
+                f"`<image>` tag not found in {tsx_file.name}", "<image>"
+            ) from None
     return image
 
 
-def _get_tmx_data(tmx_root: ET.Element[str]) -> _Map:
+def _get_tmx_data(tmx_root: ET.Element[str], TMX_PATH: Path) -> _Map:
     """fetches tmx data"""
 
     layers: list[_Layer] = []
@@ -78,7 +87,6 @@ def _get_tmx_data(tmx_root: ET.Element[str]) -> _Map:
 
     for element in tmx_root:
         # TODO : not sure if a tmx file can even be used without a layer, like only with objectgroup and other stuff
-        # TODO : definitely throw an error for no tilesets in errors.py
         if element.tag == "tileset":
             tileset_counter += 1
             firstgid = int(element.attrib["firstgid"])
@@ -117,14 +125,18 @@ def _get_tmx_data(tmx_root: ET.Element[str]) -> _Map:
         )
         if tileset_counter == 0:
             _logger.critical("tileset tag `<tileset>` does not exist")
-            raise Exception("BRO u got no tilesets!!")
+            raise TilesetTagNotFoundError(
+                f"`<tileset>` tag not found in {TMX_PATH.name}", "<tileset>"
+            )
         if layer_counter == 0:
             _logger.debug("layer tag `<layer>` does not exist")
         if object_group_counter == 0:
             _logger.debug("objectgroup tag `<objectgroup>` does not exist")
 
-    except:  # TODO : custom exception needed
-        raise Exception("BRO u got no tilesets!!") from None
+    except TilesetTagNotFoundError:  # TODO : custom exception needed
+        raise TilesetTagNotFoundError(
+            f"`<tileset>` tag not found in {TMX_PATH.name}", "<tileset>"
+        ) from None
     return map_
 
 
@@ -137,25 +149,25 @@ def _parse(TMX_PATH: Path) -> None:  # list[list[list[tuple[pygame.Surface, int,
     tree: ET.ElementTree[ET.Element[str]] = ET.parse(TMX_PATH)
     tmx_root: ET.Element[str] = tree.getroot()
 
-    map_ = _get_tmx_data(tmx_root)
+    map_ = _get_tmx_data(tmx_root, TMX_PATH)
 
     for tileset in map_.tilesets:
         TSX_PATH = TMX_parent / tileset.source
 
-        # TODO : Throw A custom error if the tsx file is not in the same directory,FileNotFoundError
         try:
             image_data = _get_image_data(TSX_PATH)
         except FileNotFoundError:
-            raise Exception(
-                f"No file named '{tileset.source}' is present in the same level as '{TMX_PATH}'"
+            raise TsxFileNotFoundError(
+                f"No file named '{tileset.source}' is present in the same level as '{TMX_PATH}'",
+                str(tileset.source),
             ) from None
         try:
             image: pygame.Surface = pygame.image.load(ASSETS_PATH / image_data.file)
         except FileNotFoundError:
-            raise Exception(
-                f"No file named '{image_data.file}' is present in the same level as '{TSX_PATH}'"
+            raise ImageFileNotFoundError(
+                f"No file named '{image_data.file}' is present in the same level as '{TSX_PATH}'",
+                str(image_data.file),
             ) from None
-            # TODO : add custom exceptions here
 
         # TODO : Ngl i didnt check the part below, might have some edge cases and issues
         max_column_count_0 = image_data.columns
