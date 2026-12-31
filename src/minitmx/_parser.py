@@ -3,8 +3,8 @@ import sys
 import pygame
 import logging
 from pathlib import Path
-from minitmx.models import (_Image, _Layer, _ObjectGroup, _Tileset, _Map, _SubSurfaceUnit)
-from minitmx.errors import (
+from minitmx._models import _Image, _Layer, _ObjectGroup, _Tileset, _Map, _SubSurfaceUnit
+from minitmx._errors import (
     MinitmxBaseError,
     TagNotFoundError,
     ImageTagNotFoundError,
@@ -164,7 +164,7 @@ def _parse(TMX_PATH: Path) -> list | list[list[tuple[pygame.Surface, int, tuple[
                 str(tileset.source),
             ) from None
         try:
-            image: pygame.Surface = pygame.image.load(ASSETS_PATH / image_data.file)
+            image: pygame.Surface = pygame.image.load(TMX_parent / image_data.file)
         except FileNotFoundError:
             raise ImageFileNotFoundError(
                 f"No file named '{image_data.file}' is present in the same level as '{TSX_PATH}'",
@@ -182,7 +182,6 @@ def _parse(TMX_PATH: Path) -> list | list[list[tuple[pygame.Surface, int, tuple[
         last_gid_1: int = first_gid_1 + image_data.tilecount
 
         for gid_1 in range(first_gid_1, last_gid_1):
-
             column_count_0: int = (gid_1 - first_gid_1) % image_data.columns
             row_count_0: int = (gid_1 - first_gid_1) // image_data.columns
 
@@ -198,9 +197,8 @@ def _parse(TMX_PATH: Path) -> list | list[list[tuple[pygame.Surface, int, tuple[
             image_subsurface_unit = _SubSurfaceUnit(image_subsurface, gid_1, coordinates)
             lookup_table[row_count_0][column_count_0] = image_subsurface_unit
 
-            _logger.debug(lookup_table[row_count_0 ][column_count_0])
+            _logger.debug(lookup_table[row_count_0][column_count_0])
 
         lookup_tables = lookup_tables + lookup_table
 
     return lookup_tables
-
