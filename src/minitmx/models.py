@@ -19,6 +19,7 @@ class _Layer:
     width: int
     height: int
 
+
 # TODO : it needs to have list of object class attributes, each of which has properties stored
 @dataclass
 class _ObjectGroup:

@@ -44,9 +44,11 @@ def _get_image_data(tsx_file: Path) -> _Image:
     try:
         image = _Image(file, tile_width, tile_height, tilecount, columns, width, height)
     except UnboundLocalError as U:
-        if str(U) ==  "cannot access local variable 'file' where it is not associated with a value":
+        if str(U) == "cannot access local variable 'file' where it is not associated with a value":
             _logger.critical(f"image tag `<image>` does not exist")
-            raise Exception("Bro there is no image tag in tsx file") from None #TODO : add custom exception here
+            raise Exception(
+                "Bro there is no image tag in tsx file"
+            ) from None  # TODO : add custom exception here
     return image
 
 
@@ -98,8 +100,7 @@ def _get_tmx_data(tmx_root: ET.Element[str]) -> _Map:
             objectgroup = _ObjectGroup(id_)
             objectgroups.append(objectgroup)
 
-
-    try : 
+    try:
         map_ = _Map(
             orientation,
             renderorder,
@@ -122,9 +123,10 @@ def _get_tmx_data(tmx_root: ET.Element[str]) -> _Map:
         if object_group_counter == 0:
             _logger.debug("objectgroup tag `<objectgroup>` does not exist")
 
-    except: # TODO : custom exception needed 
+    except:  # TODO : custom exception needed
         raise Exception("BRO u got no tilesets!!") from None
     return map_
+
 
 def _parse(TMX_PATH: Path) -> None:  # list[list[list[tuple[pygame.Surface, int, tuple[int]]]]]
     pygame.init()
@@ -138,12 +140,22 @@ def _parse(TMX_PATH: Path) -> None:  # list[list[list[tuple[pygame.Surface, int,
     map_ = _get_tmx_data(tmx_root)
 
     for tileset in map_.tilesets:
-        TSX_PATH = (
-            TMX_parent / tileset.source
-        )
+        TSX_PATH = TMX_parent / tileset.source
+
         # TODO : Throw A custom error if the tsx file is not in the same directory,FileNotFoundError
-        image_data = _get_image_data(TSX_PATH)
-        image: pygame.Surface = pygame.image.load(f"{ASSETS_PATH / image_data.file}")
+        try:
+            image_data = _get_image_data(TSX_PATH)
+        except FileNotFoundError:
+            raise Exception(
+                f"No file named '{tileset.source}' is present in the same level as '{TMX_PATH}'"
+            ) from None
+        try:
+            image: pygame.Surface = pygame.image.load(ASSETS_PATH / image_data.file)
+        except FileNotFoundError:
+            raise Exception(
+                f"No file named '{image_data.file}' is present in the same level as '{TSX_PATH}'"
+            ) from None
+            # TODO : add custom exceptions here
 
         # TODO : Ngl i didnt check the part below, might have some edge cases and issues
         max_column_count_0 = image_data.columns
@@ -164,7 +176,7 @@ def _parse(TMX_PATH: Path) -> None:  # list[list[list[tuple[pygame.Surface, int,
                 subsurface_width = image_data.tile_width
                 subsurface_height = image_data.tile_height
                 image_subsurface = image.subsurface(x, y, subsurface_width, subsurface_height)
-                gid_1 = (gid_0 + 1)
+                gid_1 = gid_0 + 1
                 coordinates = (x, y)
                 image_subsurface_unit = _SubSurfaceUnit(image_subsurface, gid_1, coordinates)
                 lookup_table[row_count_0][column_count_0] = image_subsurface_unit
@@ -172,7 +184,6 @@ def _parse(TMX_PATH: Path) -> None:  # list[list[list[tuple[pygame.Surface, int,
             except ValueError:
                 _logger.critical(f"{row_count_0=}, {column_count_0=}")
         lookup_tables = lookup_tables + lookup_table
-
 
     # for row in lookup_tables:
     #     print(row)
