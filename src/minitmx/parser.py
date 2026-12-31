@@ -33,32 +33,32 @@ def _get_image_data(tsx_file: Path) -> _Image:
 
     tree: ET.ElementTree[ET.Element[str]] = ET.parse(tsx_file)
     tsx_root: ET.Element[str] = tree.getroot()
-    image_tag_counter: int = 0
-
-    for child in tsx_root:
-        if child.tag == "image":
-            image_tag_counter += 1
-            _logger.debug(f"image tag `<image>` exist, {image_tag_counter=}")
-            file = child.attrib["source"]
-            width = int(child.attrib["width"])
-            height = int(child.attrib["height"])
-        elif image_tag_counter == 0:
-            _logger.error(f"image tag `<image>` might not exist, {image_tag_counter=}")
-
+    image_tag_list = [element for element in tsx_root if element.tag == "image"]
+    image_tag_count = len(image_tag_list)
     tile_width = int(tsx_root.attrib["tilewidth"])
     tile_height = int(tsx_root.attrib["tileheight"])
     tilecount = int(tsx_root.attrib["tilecount"])
     columns = int(tsx_root.attrib["columns"])
 
-    try:
-        image = _Image(file, tile_width, tile_height, tilecount, columns, width, height)
-    except UnboundLocalError as U:
-        if str(U) == "cannot access local variable 'file' where it is not associated with a value":
-            _logger.critical(f"image tag `<image>` does not exist")
-            raise ImageTagNotFoundError(
-                f"`<image>` tag not found in {tsx_file.name}", "<image>"
-            ) from None
-    return image
+    if len(image_tag_list) > 0:  # TODO : Throw error if more than one image tag
+        image_tag = image_tag_list[0]
+        image_source = image_tag.attrib["source"]
+        image_width = int(image_tag.attrib["width"])
+        image_height = int(image_tag.attrib["height"])
+        image = _Image(
+            image_source,
+            tile_width,
+            tile_height,
+            tilecount,
+            columns,
+            image_width,
+            image_height,
+        )
+        _logger.debug(f"'<image>' tag exists in {tsx_file.name}, tag_count = {image_tag_count=}")
+        return image
+    else:
+        _logger.critical(f"'<image>' tag doesn't exist in {tsx_file.name}")
+        raise ImageTagNotFoundError(f"'<image>' tag not found in {tsx_file.name}", "<image>") from None
 
 
 def _get_tmx_data(tmx_root: ET.Element[str], TMX_PATH: Path) -> _Map:
@@ -67,12 +67,12 @@ def _get_tmx_data(tmx_root: ET.Element[str], TMX_PATH: Path) -> _Map:
     layers: list[_Layer] = []
     tilesets: list[_Tileset] = []
     objectgroups: list[_ObjectGroup] = []
-    layer_counter: int = 0
-    object_group_counter: int = 0
-    tileset_counter: int = 0
+    tileset_tag_list = [element for element in tmx_root if element.tag == "tileset"]
+    layer_tag_list = [element for element in tmx_root if element.tag == "layer"]
+    objectgroup_tag_list = [element for element in tmx_root if element.tag == "objectgroup"]
 
-    if tmx_root.tag == "map":
-        _logger.debug(f"`<map>` tag exists in tmx")
+    if tmx_root.tag == "map":# TODO : Throw error if more than one image tag
+        _logger.debug(f"'<map>' tag exists in {TMX_PATH.name}")
         orientation = tmx_root.attrib["orientation"]
         renderorder = tmx_root.attrib["renderorder"]
         width = int(tmx_root.attrib["width"])
@@ -83,60 +83,56 @@ def _get_tmx_data(tmx_root: ET.Element[str], TMX_PATH: Path) -> _Map:
         nextlayerid = int(tmx_root.attrib["nextlayerid"])
         nextobjectid = int(tmx_root.attrib["nextobjectid"])
     else:
-        _logger.error(f"`<map>` tag does not exist in given tmx file")
+        _logger.error(f"'<map>' tag does not exist in {TMX_PATH.name}")
 
-    for element in tmx_root:
-        # TODO : not sure if a tmx file can even be used without a layer, like only with objectgroup and other stuff
-        if element.tag == "tileset":
-            tileset_counter += 1
-            firstgid = int(element.attrib["firstgid"])
-            source = element.attrib["source"]
-            tileset = _Tileset(firstgid, source)
-            tilesets.append(tileset)
+    for element in tileset_tag_list:
+        _logger.debug(f"'<tileset>' tag exists in {TMX_PATH.name}, tag_count = {len(tileset_tag_list)}")
+        firstgid = int(element.attrib["firstgid"])
+        source = element.attrib["source"]
+        tileset = _Tileset(firstgid, source)
+        tilesets.append(tileset)
 
-        if element.tag == "layer":
-            layer_counter += 1
-            width = int(element.attrib["width"])
-            height = int(element.attrib["height"])
-            id_ = int(element.attrib["id"])
-            layer = _Layer(id_, width, height)
-            layers.append(layer)
+    for element in layer_tag_list:
+        _logger.debug(f"'<layer>' tag exists in {TMX_PATH.name}, tag_count = {len(layer_tag_list)}")
+        width = int(element.attrib["width"])
+        height = int(element.attrib["height"])
+        id_ = int(element.attrib["id"])
+        layer = _Layer(id_, width, height)
+        layers.append(layer)
 
-        if element.tag == "objectgroup":
-            object_group_counter += 1
-            id_ = int(element.attrib["id"])
-            objectgroup = _ObjectGroup(id_)
-            objectgroups.append(objectgroup)
+    for element in objectgroup_tag_list:
+        _logger.debug(f"'<objectgroup>' tag exists in {TMX_PATH.name}, tag_count = {len(objectgroup_tag_list)}")
+        id_ = int(element.attrib["id"])
+        objectgroup = _ObjectGroup(id_)
+        objectgroups.append(objectgroup)
 
-    try:
-        map_ = _Map(
-            orientation,
-            renderorder,
-            width,
-            height,
-            tilewidth,
-            tileheight,
-            infinite,
-            nextlayerid,
-            nextobjectid,
-            layers,
-            tilesets,
-            objectgroups,
-        )
-        if tileset_counter == 0:
-            _logger.critical("tileset tag `<tileset>` does not exist")
-            raise TilesetTagNotFoundError(
-                f"`<tileset>` tag not found in {TMX_PATH.name}", "<tileset>"
-            )
-        if layer_counter == 0:
-            _logger.debug("layer tag `<layer>` does not exist")
-        if object_group_counter == 0:
-            _logger.debug("objectgroup tag `<objectgroup>` does not exist")
+    map_ = _Map(
+        orientation,
+        renderorder,
+        width,
+        height,
+        tilewidth,
+        tileheight,
+        infinite,
+        nextlayerid,
+        nextobjectid,
+        layers,
+        tilesets,
+        objectgroups,
+    )
 
-    except TilesetTagNotFoundError:  # TODO : custom exception needed
+    if len(tileset_tag_list) == 0:
+        _logger.critical(f"'<tileset>' tag does not exist in {TMX_PATH.name}")
         raise TilesetTagNotFoundError(
-            f"`<tileset>` tag not found in {TMX_PATH.name}", "<tileset>"
+            f"'<tileset>' tag not found in {TMX_PATH.name}", "<tileset>"
         ) from None
+        
+    if len(layer_tag_list) == 0:
+        _logger.debug(f"'<layer>' tag does not exist in {TMX_PATH.name}")
+
+    if len(objectgroup_tag_list) == 0:
+        _logger.debug(f"'<objectgroup>' tag does not exist in {TMX_PATH.name}")
+
     return map_
 
 
