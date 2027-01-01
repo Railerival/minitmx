@@ -3,7 +3,17 @@ import sys
 import pygame
 import logging
 from pathlib import Path
-from minitmx._models import _Image, _Layer, _ObjectGroup, _Tileset, _Map, _SubSurfaceUnit
+from minitmx._models import (
+    _Image,
+    _Data,
+    _Layer,
+    _Property,
+    _Object,
+    _ObjectGroup,
+    _Tileset,
+    _Map,
+    _SubSurfaceUnit,
+)
 from minitmx._errors import (
     MinitmxBaseError,
     TagNotFoundError,
@@ -13,10 +23,6 @@ from minitmx._errors import (
     ImageFileNotFoundError,
     TsxFileNotFoundError,
 )
-
-TMX_PATH: Path
-TSX_PATH: Path
-IMAGE_PATH: Path
 
 _logger = logging.getLogger(__name__)
 logging.basicConfig(
@@ -33,8 +39,11 @@ def _get_image_data(tsx_file: Path) -> _Image:
 
     tree: ET.ElementTree[ET.Element[str]] = ET.parse(tsx_file)
     tsx_root: ET.Element[str] = tree.getroot()
+
     image_tag_list = [element for element in tsx_root if element.tag == "image"]
     image_tag_count = len(image_tag_list)
+    print(image_tag_list[0], type(image_tag_list[0]))
+
     tile_width = int(tsx_root.attrib["tilewidth"])
     tile_height = int(tsx_root.attrib["tileheight"])
     tilecount = int(tsx_root.attrib["tilecount"])
@@ -75,6 +84,8 @@ def _get_tmx_data(tmx_root: ET.Element[str], TMX_PATH: Path) -> _Map:
 
     if tmx_root.tag == "map":  # TODO : Throw error if more than one image tag
         _logger.debug(f"'<map>' tag exists in {TMX_PATH.name}")
+        version = tmx_root.attrib["version"]
+        tiledversion = tmx_root.attrib["tiledversion"]
         orientation = tmx_root.attrib["orientation"]
         renderorder = tmx_root.attrib["renderorder"]
         width = int(tmx_root.attrib["width"])
@@ -98,10 +109,21 @@ def _get_tmx_data(tmx_root: ET.Element[str], TMX_PATH: Path) -> _Map:
 
     for element in layer_tag_list:
         _logger.debug(f"'<layer>' tag exists in {TMX_PATH.name}, tag_count = {len(layer_tag_list)}")
+
+        data_tag = [
+            data for data in element if data.tag == "data"
+        ]  # TODO : throw error if more than one data tag, and if tag not present
+
         width = int(element.attrib["width"])
         height = int(element.attrib["height"])
         id_ = int(element.attrib["id"])
-        layer = _Layer(id_, width, height)
+        name = element.attrib["name"]
+
+        data = data_tag[0].text
+        data_encoding = data_tag[0].attrib["encoding"]
+        data_tag = _Data(data_encoding, data)
+
+        layer = _Layer(id_, name, width, height, data_tag)
         layers.append(layer)
 
     for element in objectgroup_tag_list:
@@ -109,10 +131,13 @@ def _get_tmx_data(tmx_root: ET.Element[str], TMX_PATH: Path) -> _Map:
             f"'<objectgroup>' tag exists in {TMX_PATH.name}, tag_count = {len(objectgroup_tag_list)}"
         )
         id_ = int(element.attrib["id"])
-        objectgroup = _ObjectGroup(id_)
+        name = element.attrib["name"]
+        objectgroup = _ObjectGroup(id_, name)
         objectgroups.append(objectgroup)
 
     map_ = _Map(
+        version,
+        tiledversion,
         orientation,
         renderorder,
         width,

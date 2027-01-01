@@ -14,16 +14,41 @@ class _Image:
 
 
 @dataclass
+class _Data:
+    encoding: str
+    text: str | None
+
+
+@dataclass
 class _Layer:
     id_: int
+    name: str
     width: int
     height: int
+    data: _Data
 
 
-# TODO : it needs to have list of object class attributes, each of which has properties stored
+@dataclass
+class _Property:
+    name: str
+    type: int
+    value: str
+
+
+@dataclass
+class _Object:
+    id_: int
+    x: int
+    y: int
+    width: int
+    height: int
+    property: list[_Property]
+
+
 @dataclass
 class _ObjectGroup:
     id_: int
+    name: str
 
 
 @dataclass
@@ -34,6 +59,8 @@ class _Tileset:
 
 @dataclass
 class _Map:
+    version: str
+    tiledversion: str
     orientation: str
     renderorder: str
     width: int
