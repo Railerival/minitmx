@@ -145,12 +145,11 @@ def _parse(TMX_PATH: Path) -> None:  # list[list[list[tuple[pygame.Surface, int,
     map_ = get_tmx_data(tmx_root)
 
     for tileset in map_.tilesets:
-        TSX_PATH = TMX_parent / tileset.source
+        tsx_path = TMX_parent / tileset.source
         # TODO : Throw A custom error if the tsx file is not in the same directory,FileNotFoundError
-        image_data = get_image_data(TSX_PATH)
-        image: pygame.Surface = pygame.image.load(f"{ASSETS_PATH / image_data.file}")
-
-        # TODO : Ngl i didnt check the part below, might have some edge cases and issues
+        image_data = get_image_data(tsx_path)
+        image_path = tsx_path.parent / image_data.file
+        image: pygame.Surface = pygame.image.load(image_path)
         max_column_count_0 = image_data.columns
         max_row_count_0 = int(image_data.tilecount / image_data.columns)
 
@@ -184,10 +183,9 @@ def _parse(TMX_PATH: Path) -> None:  # list[list[list[tuple[pygame.Surface, int,
 
 
 if __name__ == "__main__":
-    ASSETS_DIR: str = "/home/rai/Desktop/tmx_parser/assets"  # Temporary code block this will be passed to _parse later by another function in another file
-    ASSETS_PATH: Path = Path(ASSETS_DIR)
-    TMX_PATH: Path = ASSETS_PATH / "test2.tmx"
-    _parse(TMX_PATH)
+    assets_path = Path(__file__).resolve().parents[2] / "assets"
+    tmx_path = assets_path / "test2.tmx"
+    _parse(tmx_path)
 
 # TODO : there is 1 ty type checker issue
 # NOTE : ig its best to make a module to check the tmx file, tsx file, and png file first throw errors and logs then come for parsing, not sure need to think how that goes given logging has some bugs in here
