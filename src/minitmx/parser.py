@@ -60,7 +60,7 @@ def get_tmx_data(tmx_root: ET.Element[str]) -> Map_:
     tileset_counter: int = 0
 
     if tmx_root.tag == "map":
-        logger.debug(f"`<map>` tag exists in tmx")
+        logger.debug("`<map>` tag exists in tmx")
         orientation = tmx_root.attrib["orientation"]
         renderorder = tmx_root.attrib["renderorder"]
         width = int(tmx_root.attrib["width"])
@@ -71,7 +71,7 @@ def get_tmx_data(tmx_root: ET.Element[str]) -> Map_:
         nextlayerid = int(tmx_root.attrib["nextlayerid"])
         nextobjectid = int(tmx_root.attrib["nextobjectid"])
     else:
-        logger.error(f"`<map>` tag does not exist in given tmx file")
+        logger.error("`<map>` tag does not exist in given tmx file")
 
     for element in tmx_root:
         # BUG : Fails when layer does not exist and doesnt log it, gives `UnboundLocalError``
@@ -80,10 +80,10 @@ def get_tmx_data(tmx_root: ET.Element[str]) -> Map_:
         # TODO : might need a better logic for the logging here
         if element.tag == "layer":
             layer_counter += 1
-            width = int(element.attrib["width"])
-            height = int(element.attrib["height"])
+            layer_width = int(element.attrib["width"])
+            layer_height = int(element.attrib["height"])
             id_ = int(element.attrib["id"])
-            layer = Layer(id_, width, height)
+            layer = Layer(id_, layer_width, layer_height)
             layers.append(layer)
 
         if element.tag == "objectgroup":
@@ -144,9 +144,7 @@ def _parse(TMX_PATH: Path) -> None:  # list[list[list[tuple[pygame.Surface, int,
     map_ = get_tmx_data(tmx_root)
 
     for tileset in map_.tilesets:
-        TSX_PATH = (
-            TMX_parent / tileset.source
-        )
+        TSX_PATH = TMX_parent / tileset.source
         # TODO : Throw A custom error if the tsx file is not in the same directory,FileNotFoundError
         image_data = get_image_data(TSX_PATH)
         image: pygame.Surface = pygame.image.load(f"{ASSETS_PATH / image_data.file}")
@@ -170,7 +168,7 @@ def _parse(TMX_PATH: Path) -> None:  # list[list[list[tuple[pygame.Surface, int,
                 subsurface_width = image_data.tile_width
                 subsurface_height = image_data.tile_height
                 image_subsurface = image.subsurface(x, y, subsurface_width, subsurface_height)
-                gid_1 = (gid_0 + 1)
+                gid_1 = gid_0 + 1
                 coordinates = (x, y)
                 image_subsurface_unit = Subsurface_unit(image_subsurface, gid_1, coordinates)
                 lookup_table[row_count_0][column_count_0] = image_subsurface_unit
@@ -178,7 +176,6 @@ def _parse(TMX_PATH: Path) -> None:  # list[list[list[tuple[pygame.Surface, int,
             except ValueError:
                 logger.critical(f"{row_count_0=}, {column_count_0=}")
         lookup_tables = lookup_tables + lookup_table
-
 
     # for row in lookup_tables:
     #     print(row)
@@ -193,3 +190,4 @@ if __name__ == "__main__":
 
 # TODO : there is 1 ty type checker issue
 # NOTE : ig its best to make a module to check the tmx file, tsx file, and png file first throw errors and logs then come for parsing, not sure need to think how that goes given logging has some bugs in here
+
