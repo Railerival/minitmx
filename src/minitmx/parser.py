@@ -1,9 +1,10 @@
-import xml.etree.ElementTree as ET
-import sys
-import pygame
 import logging
+import xml.etree.ElementTree as ET
 from pathlib import Path
-from .models import Image, Layer, Objectgroup, Tileset, Map_, Subsurface_unit
+
+import pygame
+
+from .models import Image, Layer, Map_, Objectgroup, Subsurface_unit, Tileset
 
 TMX_PATH: Path
 TSX_PATH: Path
@@ -107,12 +108,12 @@ def get_tmx_data(tmx_root: ET.Element[str]) -> Map_:
         if (object_group_counter > 0) and element.tag == "objectgroup":
             logger.debug(f"{object_group_counter} objectgroup(s) or more exists")
         else:
-            logger.debug(f"No objectgroup might exist")
+            logger.debug("No objectgroup might exist")
 
         if (tileset_counter > 0) and element.tag == "tileset":
             logger.debug(f"{tileset_counter} tileset(s) or more exists")
         else:
-            logger.error(f"No tileset might exist")
+            logger.error("No tileset might exist")
 
     map_ = Map_(
         orientation,
@@ -154,7 +155,7 @@ def _parse(TMX_PATH: Path) -> None:  # list[list[list[tuple[pygame.Surface, int,
         max_row_count_0 = int(image_data.tilecount / image_data.columns)
 
         lookup_table: list[list[str] | list[Subsurface_unit]] = [
-            ["" for cell in range(0, max_column_count_0)] for row in range(0, max_row_count_0)
+            ["" for cell in range(max_column_count_0)] for row in range(max_row_count_0)
         ]
         first_gid_0: int = tileset.firstgid
         last_gid_0: int = first_gid_0 + image_data.tilecount - 1
