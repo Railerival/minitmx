@@ -132,10 +132,11 @@ def get_tmx_data(tmx_root: ET.Element[str]) -> Map_:
     return map_
 
 
-def _parse(TMX_PATH: Path) -> None:  # list[list[list[tuple[pygame.Surface, int, tuple[int]]]]]
-    pygame.init()
+def _parse(
+    TMX_PATH: Path,
+) -> list[list[Subsurface_unit | None]]:
 
-    lookup_tables: list | list[list[tuple[pygame.Surface, int, tuple[int, int]]]] = []
+    lookup_tables: list[list[Subsurface_unit | None]] = []
     TMX_parent = TMX_PATH.parent
 
     # TODO : the typehint of tree and tsx_root might be wrong
@@ -150,36 +151,33 @@ def _parse(TMX_PATH: Path) -> None:  # list[list[list[tuple[pygame.Surface, int,
         image_data = get_image_data(tsx_path)
         image_path = tsx_path.parent / image_data.file
         image: pygame.Surface = pygame.image.load(image_path)
-        max_column_count_0 = image_data.columns
-        max_row_count_0 = int(image_data.tilecount / image_data.columns)
+        max_column_count = image_data.columns
+        max_row_count = int(image_data.tilecount / image_data.columns)
 
-        lookup_table: list[list[str] | list[Subsurface_unit]] = [
-            ["" for cell in range(max_column_count_0)] for row in range(max_row_count_0)
+        lookup_table: list[list[Subsurface_unit | None]] = [
+            [None for _ in range(max_column_count)] for _ in range(max_row_count)
         ]
-        first_gid_0: int = tileset.firstgid
-        last_gid_0: int = first_gid_0 + image_data.tilecount - 1
 
-        for gid_0 in range(first_gid_0, last_gid_0):  # gid_0 is 0 indexed, what was b again?
-            column_count_0: int = (gid_0 - first_gid_0) % image_data.columns
-            row_count_0: int = (gid_0 - first_gid_0) // image_data.columns
+        for tile_index in range(image_data.tilecount):
+            column_count = tile_index % image_data.columns
+            row_count = tile_index // image_data.columns
+
             try:
-                x: int = (column_count_0) * image_data.tile_width
-                y: int = (row_count_0) * image_data.tile_height
+                x = column_count * image_data.tile_width
+                y = row_count * image_data.tile_height
                 subsurface_width = image_data.tile_width
                 subsurface_height = image_data.tile_height
                 image_subsurface = image.subsurface(x, y, subsurface_width, subsurface_height)
-                gid_1 = gid_0 + 1
+                gid = tileset.firstgid + tile_index
                 coordinates = (x, y)
-                image_subsurface_unit = Subsurface_unit(image_subsurface, gid_1, coordinates)
-                lookup_table[row_count_0][column_count_0] = image_subsurface_unit
-                logger.debug(lookup_table[row_count_0][column_count_0])
+                image_subsurface_unit = Subsurface_unit(image_subsurface, gid, coordinates)
+                lookup_table[row_count][column_count] = image_subsurface_unit
+                logger.debug(lookup_table[row_count][column_count])
             except ValueError:
-                logger.critical(f"{row_count_0=}, {column_count_0=}")
-        lookup_tables = lookup_tables + lookup_table
+                logger.critical(f"{row_count=}, {column_count=}")
+        lookup_tables.extend(lookup_table)
 
-    # for row in lookup_tables:
-    #     print(row)
-    #     print("")
+    return lookup_tables
 
 
 if __name__ == "__main__":
