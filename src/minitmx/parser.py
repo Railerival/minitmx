@@ -1,4 +1,5 @@
 import logging
+import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -152,7 +153,7 @@ def _parse(
         image_path = tsx_path.parent / image_data.file
         image: pygame.Surface = pygame.image.load(image_path)
         max_column_count = image_data.columns
-        max_row_count = int(image_data.tilecount / image_data.columns)
+        max_row_count = math.ceil(image_data.tilecount / image_data.columns)
 
         lookup_table: list[list[Subsurface_unit | None]] = [
             [None for _ in range(max_column_count)] for _ in range(max_row_count)
@@ -187,4 +188,3 @@ if __name__ == "__main__":
 
 # TODO : there is 1 ty type checker issue
 # NOTE : ig its best to make a module to check the tmx file, tsx file, and png file first throw errors and logs then come for parsing, not sure need to think how that goes given logging has some bugs in here
-
